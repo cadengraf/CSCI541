@@ -1,5 +1,7 @@
 # Vehicle ReID
 
+**CSCI 541 final project report:** [docs/gallery_ablation.md](docs/gallery_ablation.md): controlled lost-object gallery ablation on KITTI MOTS (`python benchmark.py gallery`).
+
 Open [milestones.html](milestones.html) for local results, previous/best comparisons and published reference tables. One HTML is updated only when a comparable best improves; unsuccessful runs print their comparison and retain a small metric record.
 
 ## Run

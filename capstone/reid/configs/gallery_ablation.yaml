@@ -1,0 +1,29 @@
+# Controlled lost-object gallery ablation (final project experiment).
+# Both arms replay the identical fixed Co-DINO/RefineMask + ReID cache through the
+# identical McByte++ settings from configs/tracking.yaml. The ONLY difference is
+# mcbyte.reid_reconnect_enabled (the lost-object identity gallery).
+cache: data/tracking/teacher_cache        # pretrained segmentation + appearance embeddings, frozen
+predictions: data/gallery_ablation         # replay outputs (resumable)
+metrics: metrics/gallery_ablation          # generated tables
+report_figures: docs/figures/gallery_ablation
+arms:
+  no_gallery: {reid_reconnect_enabled: false}
+  gallery: {reid_reconnect_enabled: true}
+workers: 8
+evaluation:
+  match_iou: 0.5            # predicted-to-GT mask IoU for identity scoring
+  minimum_gap_frames: 2     # a return/reassociation needs >= 2 missing frames
+  long_gap_frames: 16       # > McByte local buffer (45 * 10/30 = 15 frames): only the gallery can bridge
+# Controlled blackout: hide one target's detections long enough that the local
+# tracker deletes its track. Targets are chosen from GT annotation coverage only,
+# before any tracking output is inspected.
+blackout:
+  enrollment_annotated_frames: 15   # window starts at the target's 15th annotated frame; later
+                                    # windows (separate replays) need another 15 after the previous return window
+  frames: 25                        # > 15-frame local buffer
+  return_window_frames: 30          # replay stops here; target must reappear in it
+  minimum_return_annotations: 10    # GT frames of the target required in the return window
+  drop_iou: 0.3                     # remove a detection if mask IoU with the target >= this
+  drop_inside: 0.5                  # ... or if >= this fraction of its mask lies on the target
+cases:
+  per_category: 3

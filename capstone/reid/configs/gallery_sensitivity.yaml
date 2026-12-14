@@ -1,0 +1,27 @@
+# POST-HOC, EXPLORATORY sensitivity of the gallery's acceptance threshold.
+# The primary result is configs/gallery_ablation.yaml (upstream default 0.70, chosen
+# before any result was seen). These extra thresholds were added AFTER inspecting the
+# primary result, on the same validation data, so they show a tradeoff curve; they are
+# not a tuned operating point and must not be reported as held-out performance.
+cache: data/tracking/teacher_cache
+predictions: data/gallery_sensitivity
+metrics: metrics/gallery_sensitivity
+report_figures: docs/figures/gallery_ablation
+arms:
+  no_gallery: {reid_reconnect_enabled: false}
+  gallery_t070: {reid_reconnect_enabled: true, reid_sim_thresh: 0.70}
+  gallery_t080: {reid_reconnect_enabled: true, reid_sim_thresh: 0.80}
+  gallery_t090: {reid_reconnect_enabled: true, reid_sim_thresh: 0.90}
+workers: 8
+evaluation:
+  match_iou: 0.5
+  minimum_gap_frames: 2
+  long_gap_frames: 16
+blackout:
+  enrollment_annotated_frames: 15
+  frames: 25
+  return_window_frames: 30
+  minimum_return_annotations: 10
+  drop_iou: 0.3
+  drop_inside: 0.5
+cases: null

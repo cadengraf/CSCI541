@@ -51,6 +51,10 @@ REFS = {
     'vit': 'A. Dosovitskiy <i>et al.</i>, “An image is worth 16×16 words: Transformers for image recognition at scale,” in <i>Proc. Int. Conf. Learn. Represent. (ICLR)</i>, 2021.',
     'coco': 'T.-Y. Lin <i>et al.</i>, “Microsoft COCO: Common objects in context,” in <i>Proc. Eur. Conf. Comput. Vis. (ECCV)</i>, 2014, pp. 740–755.',
     'rfdetr': 'I. Robinson <i>et al.</i>, “RF-DETR: Neural architecture search for real-time detection transformers,” in <i>Proc. Int. Conf. Learn. Represent. (ICLR)</i>, 2026.',
+    'motsrcnn': 'A. S. Unde and R. M. Rameshan, “MOTS R-CNN: Cosine-margin-triplet loss for multi-object tracking,” arXiv:2102.03512, 2021.',
+    'motsfusion': 'J. Luiten, T. Fischer, and B. Leibe, “Track to reconstruct and reconstruct to track,” <i>IEEE Robot. Autom. Lett.</i>, vol. 5, no. 2, pp. 1803–1810, 2020.',
+    'pointtrack': 'Z. Xu, W. Zhang, X. Tan, W. Yang, H. Huang, S. Wen, E. Ding, and L. Huang, “Segment as points for efficient online multi-object tracking and segmentation,” in <i>Proc. Eur. Conf. Comput. Vis. (ECCV)</i>, 2020.',
+    'pointtrackpp': 'Z. Xu, W. Zhang, X. Tan, W. Yang, X. Su, Y. Yuan, H. Zhang, S. Wen, E. Ding, and L. Huang, “PointTrack++ for effective online multi-object tracking and segmentation,” arXiv:2007.01549, 2020.',
     'hota': 'J. Luiten, A. Ošep, P. Dendorfer, P. Torr, A. Geiger, L. Leal-Taixé, and B. Leibe, “HOTA: A higher order metric for evaluating multi-object tracking,” <i>Int. J. Comput. Vis.</i>, vol. 129, no. 2, pp. 548–578, 2021.',
     'idf1': 'E. Ristani, F. Solera, R. Zou, R. Cucchiara, and C. Tomasi, “Performance measures and a data set for multi-target, multi-camera tracking,” in <i>Proc. Eur. Conf. Comput. Vis. Workshops</i>, 2016, pp. 17–35.',
     'clear': 'K. Bernardin and R. Stiefelhagen, “Evaluating multiple object tracking performance: The CLEAR MOT metrics,” <i>EURASIP J. Image Video Process.</i>, vol. 2008, Art. no. 246309, 2008.',
@@ -58,6 +62,24 @@ REFS = {
     'wilson': 'E. B. Wilson, “Probable inference, the law of succession, and statistical inference,” <i>J. Amer. Statist. Assoc.</i>, vol. 22, no. 158, pp. 209–212, 1927.',
     'mcnemar': 'Q. McNemar, “Note on the sampling error of the difference between correlated proportions or percentages,” <i>Psychometrika</i>, vol. 12, no. 2, pp. 153–157, 1947.',
 }
+# Published KITTI MOTS validation results, cars, copied from each paper's own table:
+#   TrackR-CNN: sMOTSA/MOTSA from Voigtlaender et al. (arXiv v2) Table 2; IDS 93 from Unde & Rameshan Table 1
+#   and Xu et al. (PointTrack) Table 2.  MOTS R-CNN: Unde & Rameshan Table 1.  MOTSFusion (TrackR-CNN
+#   detections + BB2SegNet) and PointTrack: Xu et al. Table 2.  PointTrack++: Xu et al. (PointTrack++) Table 1.
+PUBLISHED = [  # (method, citation key, detector / extra cues, sMOTSA, MOTSA, IDS)
+    ('TrackR-CNN', 'mots', 'Mask R-CNN', '76.2', '87.8', '93'),
+    ('MOTS R-CNN', 'motsrcnn', 'Mask R-CNN', '78.2', '90.1', '35'),
+    ('MOTSFusion', 'motsfusion', 'TrackR-CNN + depth', '82.6', '90.2', '51'),
+    ('PointTrack', 'pointtrack', 'SpatialEmb.', '85.5', '94.9', '22'),
+    ('PointTrack++', 'pointtrackpp', 'SpatialEmb.', '86.8', '96.0', '17'),
+]
+
+
+def trackeval(path):
+    head, values = (RES / path).read_text().split('\n')[:2]
+    return dict(zip(head.split(), map(float, values.split())))
+
+
 ORDER = []
 
 
@@ -166,7 +188,7 @@ def table(caption, rows, widths, header_rows=1, note=None, left_cols=1):
             style = 'tablecolhead' if head else 'tablecopy'
             align = '' if head else ('<w:jc w:val="start"/>' if c < left_cols else '<w:jc w:val="center"/>')
             tr += (f'<w:tc><w:tcPr><w:tcW w:w="{widths[c]}pt" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'
-                   f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{"<w:keepNext/>" if r < len(rows) - 1 else ""}{align}</w:pPr>{runs(cell)}</w:p></w:tc>')
+                   f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{"<w:keepNext/>" if r < len(rows) - 1 or note else ""}{align}</w:pPr>{runs(cell)}</w:p></w:tc>')
         xml.append(tr + '</w:tr>')
     xml.append('</w:tbl>')
     if note:
@@ -229,7 +251,7 @@ def build_body():
 
     # ---------------- abstract
     x.append('<w:p><w:pPr><w:pStyle w:val="Abstract"/></w:pPr><w:r><w:rPr><w:i/><w:iCs/></w:rPr><w:t>Abstract</w:t></w:r><w:r><w:t>—</w:t></w:r>'
-             + runs(f'Online trackers typically assign a new identity to any object that stays undetected longer than their local track buffer. A lost-object gallery stores the appearance embedding of deleted tracks so that a returning object can reclaim its original identity. We built a tracking pipeline from a pretrained Co-DINO/RefineMask instance-segmentation network with a learned 256-dimensional re-identification (ReID) branch and the McByte++ tracker, and ran a controlled comparison with and without its gallery on the KITTI MOTS validation set. The two arms receive bit-identical masks and embeddings, and we verified that their internal tracks are byte-identical, so every difference comes from the gallery. In 72 controlled 25-frame disappearances, the gallery raises the correct ID recovery rate from {pct(nb["recovery_rate"])}% to {pct(gb["recovery_rate"])}% (exact McNemar *p* = {pair["mcnemar_p"]:.1e}). On natural video, however, {pct(gl["incorrect_rate"])}% of its long-gap reassociations are incorrect, and HOTA falls from {ng["trackeval"]["HOTA"]:.2f} to {g["trackeval"]["HOTA"]:.2f}. A post-hoc threshold sweep shows a clear recovery–error tradeoff. Diagnostics link most missed recoveries to appearance drift that coincides with large changes in object scale.')
+             + runs(f'Online trackers typically assign a new identity to any object that stays undetected longer than their local track buffer. A lost-object gallery stores the appearance embedding of deleted tracks so that a returning object can reclaim its original identity. We built a tracking pipeline from a pretrained Co-DINO/RefineMask instance-segmentation network with a learned 256-dimensional re-identification (ReID) branch and the McByte++ tracker, and ran a controlled comparison with and without its gallery on the KITTI MOTS validation set. The two arms receive bit-identical masks and embeddings, and we verified that their internal tracks are byte-identical, so every difference comes from the gallery. In 72 controlled 25-frame disappearances, the gallery raises the correct ID recovery rate from {pct(nb["recovery_rate"])}% to {pct(gb["recovery_rate"])}% (exact McNemar *p* = {pair["mcnemar_p"]:.1e}). On natural video, however, {pct(gl["incorrect_rate"])}% of its long-gap reassociations are incorrect, and HOTA falls from {ng["trackeval"]["HOTA"]:.2f} to {g["trackeval"]["HOTA"]:.2f}. A post-hoc threshold sweep shows a clear recovery–error tradeoff. Among published methods on the same split, the pipeline’s sMOTSA exceeds TrackR-CNN, and with the gallery it makes fewer ID switches than all but one. Diagnostics link most missed recoveries to appearance drift that coincides with large changes in object scale.')
              + '</w:p>')
     x.append('<w:p><w:pPr><w:pStyle w:val="Keywords"/></w:pPr><w:r><w:rPr><w:i/><w:iCs/></w:rPr><w:t>Keywords</w:t></w:r><w:r><w:t>—</w:t></w:r>'
              + runs('multi-object tracking and segmentation, re-identification, lost-object gallery, ablation study, KITTI MOTS') + '</w:p>')
@@ -242,10 +264,10 @@ def build_body():
     x.append(bullets([
         'A working pipeline that couples a pretrained instance-segmentation network with a learned appearance branch {codetr,refinemask} to an online tracker with a lost-object gallery {mcbyte}.',
         'A controlled comparison with and without the gallery on the same labeled video (KITTI MOTS {kitti,mots}), with verified identical inputs and internal tracks, plus a GT-selected *blackout* protocol that produces enough long-gap return events for a paired test.',
-        'Two identity metrics, the **correct ID recovery rate** and the **incorrect reassociation rate**, reported with 95% confidence intervals, a threshold-sensitivity analysis, failure diagnostics, and representative success and failure cases.',
+        'Two identity metrics, the **correct ID recovery rate** and the **incorrect reassociation rate**, reported with 95% confidence intervals, a threshold-sensitivity analysis, failure diagnostics, representative success and failure cases, and a comparison with published KITTI MOTS results.',
     ]))
     x.append(H2('Scope and Response to Midterm Feedback'))
-    x.append(P('The midterm proposal targeted a broader system: periodic RF-DETR Seg discovery {rfdetr}, learned temporal mask propagation, knowledge distillation into a compact student, relative geometry, and optional edge deployment. The midterm feedback narrowed the required scope to (i) a basic tracking pipeline using a pretrained segmentation model and learned appearance features, (ii) a controlled comparison with and without the lost-object gallery on one labeled video dataset, and (iii) the correct ID recovery rate, the incorrect reassociation rate, and representative success and failure cases. It stated that distillation, geometry, and edge deployment are optional. We followed this scope exactly. Section III addresses (i), Sections IV-B and V address (ii), and Sections V and VI address (iii); Appendix A maps each criterion to the evidence. We did not pursue the optional items.'))
+    x.append(P('The midterm proposal targeted a broader system: periodic RF-DETR Seg discovery {rfdetr}, learned temporal mask propagation, knowledge distillation into a compact student, relative geometry, and optional edge deployment. The midterm feedback narrowed the required scope to (i) a basic tracking pipeline using a pretrained segmentation model and learned appearance features, (ii) a controlled comparison with and without the lost-object gallery on one labeled video dataset, and (iii) the correct ID recovery rate, the incorrect reassociation rate, and representative success and failure cases. It stated that distillation, geometry, and edge deployment are optional. We followed this scope exactly. Section III addresses (i), Sections III-C, IV-B, and V address (ii), and Sections V and VI address (iii). We did not pursue the optional items.'))
     x.append(P('Two choices differ from the proposal. First, we use KITTI MOTS rather than DAVIS, MOSE, or UAVDT, because it provides instance masks *and* persistent vehicle identities on the same video, which both required metrics need. Second, we use Co-DINO/RefineMask rather than RF-DETR Seg as the segmentation front end. In an earlier comparison on the same KITTI MOTS validation set, which held a separate frozen TransReID appearance model and a simple local tracker fixed, the pretrained RF-DETR Seg front end reached HOTA 70.23 versus 77.98 for a Co-DINO/RefineMask front end. It was faster end to end (36.8 vs. 127.5 ms/frame on 200 frames, RTX 4090) but less accurate. Detection quality bounds identity quality, so we kept the more accurate model.'))
 
     # ---------------- II. Related work
@@ -279,7 +301,7 @@ def build_body():
     x.append(P('*Incorrect reassociation rate.* A *reassociation claim* occurs when a predicted ID is absent from the output for at least 2 frames and then reappears. The claim is incorrect if the GT car under that ID before the gap differs from the GT car after it. Claims with no GT car on either side are reported as unscored. The rate is incorrect claims divided by scored claims. This ID-centric view captures an error that return events miss: a newly appearing car inheriting a departed car’s ID.'))
     x.append(P('We also log every gallery decision (similarity, runner-up similarity, bank size) and score it against GT. HOTA, AssA, IDF1, ID switches (IDSW), and sMOTSA come from the official TrackEval {trackeval} implementation {hota,idf1,clear}. Rates carry Wilson 95% confidence intervals {wilson}, and the paired blackout outcomes are compared with an exact McNemar test {mcnemar}.'))
     x.append(H2('Implementation and Reproducibility'))
-    x.append(P('Replays run on CPU with eight parallel workers; all 162 primary replays finish in under two minutes (an RTX 4090 GPU was used only for the one-time network pass). Replays are deterministic, and the gallery arm reproduces our earlier McByte++ benchmark exactly (HOTA 79.55, IDF1 88.79, 19 IDSW). The threshold τ = 0.70 is the upstream default and was fixed before any result was observed. One command regenerates all tables and figures (Appendix B).'))
+    x.append(P('Replays run on CPU with eight parallel workers; all 162 primary replays finish in under two minutes (an RTX 4090 GPU was used only for the one-time network pass). Replays are deterministic, and the gallery arm reproduces our earlier McByte++ benchmark exactly (HOTA 79.55, IDF1 88.79, 19 IDSW). The threshold τ = 0.70 is the upstream default and was fixed before any result was observed. One command per stage regenerates all tables and figures; the submitted code and its README list the steps.'))
 
     # ---------------- V. Results
     x.append(H1('Results'))
@@ -303,6 +325,21 @@ def build_body():
     x.append(P(f'Table I summarizes the comparison. Without the gallery, no controlled target recovers its ID: once the 15-frame buffer expires, the old track is deleted, and the car returns under a new ID or under another car’s ID. With the gallery, {gb["correct"]} of {gb["events"]} scored targets recover ({pct(gb["recovery_rate"])}%). The paired comparison is one-sided: {pair["recovered_only_with"]} targets recover only with the gallery and {pair["recovered_only_without"]} only without it (exact McNemar *p* = {pair["mcnemar_p"]:.1e}). Wrong-ID outcomes are similar ({nb["wrong_id"]} vs. {gb["wrong_id"]}). {gb["unenrolled"]} targets were never tracked before their window and {gb["not_reacquired"]} was never re-detected; these are identical in both arms and excluded from the rates. On natural video, the recovery rate over all {g["natural_returns"]["all"]["events"]} return events rises from {pct(ng["natural_returns"]["all"]["recovery_rate"])}% to {pct(g["natural_returns"]["all"]["recovery_rate"])}%, but the intervals overlap.'))
     x.append(P(f'The cost appears in the reassociation metric. The gallery makes {gl["scored"]} scored long-gap reassociations on natural video, and {gl["incorrect"]} of them ({pct(gl["incorrect_rate"])}%) attach the ID to the wrong car. The decision log agrees: of {dec["correct"] + dec["incorrect"]} scored gallery reconnections, {dec["incorrect"]} are wrong. These errors cost more association quality than the recoveries gain: HOTA drops by {ng["trackeval"]["HOTA"] - g["trackeval"]["HOTA"]:.2f} points and IDF1 by {ng["trackeval"]["IDF1"] - g["trackeval"]["IDF1"]:.2f}, although IDSW falls from {int(ng["trackeval"]["IDSW"])} to {int(g["trackeval"]["IDSW"])}. Fig. 2 shows that most incorrect reconnections were accepted with similarity just above τ ({sum(v < 0.75 for v in sims["incorrect"])} of {len(sims["incorrect"])} below 0.75), whereas correct ones span {min(sims["correct"]):.2f} to {max(sims["correct"]):.2f}.'))
     x.append(figure(FIG / 'paper_similarity.png', 'Cosine similarity of every scored gallery reconnection on natural validation video (τ = 0.70). Most incorrect matches lie just above the threshold.'))
+    x.append(H2('Comparison with Published Methods'))
+    te = {k: trackeval(f'{f}/car_summary.txt') for k, f in [
+        ('no', 'ablation/trackeval/no_gallery'), ('g70', 'ablation/trackeval/gallery'),
+        ('g90', 'sensitivity/trackeval/gallery_t090')]}
+    import csv as _csv
+    teacher = next(_csv.DictReader(open(RES / 'teacher/kitti_mots_summary.csv')))
+    prow = [['Method', 'Front end', 'sMOTSA', 'MOTSA', 'IDS']]
+    prow += [[f'{m} {{{k}}}', d, a, b, c] for m, k, d, a, b, c in PUBLISHED]
+    prow += [['**Ours**, simple tracker', 'Co-DINO', f'{float(teacher["sMOTSA"]):.1f}', f'{float(teacher["MOTSA"]):.1f}', teacher['IDSW']],
+             ['**Ours**, no gallery', 'Co-DINO', f'{te["no"]["sMOTA"]:.1f}', f'{te["no"]["MOTA"]:.1f}', f'{int(te["no"]["IDSW"])}'],
+             ['**Ours**, gallery τ = 0.70', 'Co-DINO', f'{te["g70"]["sMOTA"]:.1f}', f'{te["g70"]["MOTA"]:.1f}', f'{int(te["g70"]["IDSW"])}'],
+             ['**Ours**, gallery τ = 0.90', 'Co-DINO', f'{te["g90"]["sMOTA"]:.1f}', f'{te["g90"]["MOTA"]:.1f}', f'{int(te["g90"]["IDSW"])}']]
+    x.append(table('Published results on KITTI MOTS validation (car)', prow, [98, 66, 34, 34, 20],
+                   note='sMOTSA and MOTSA in %; IDS = ID switches. Published values are copied from each paper’s own validation table; ours are computed with TrackEval. Ours use Co-DINO/RefineMask with McByte++ except the simple-tracker row. Training data and detectors differ (e.g., TrackR-CNN pre-trains on COCO and Mapillary; ours uses COCO, KITTI MOTS, and VRAI), so this table gives context, not a controlled comparison.'))
+    x.append(P(f'Table II places the complete pipeline among published methods evaluated on the same validation split. Its sMOTSA ({te["g70"]["sMOTA"]:.1f}) is above TrackR-CNN {{mots}} and close to MOTS R-CNN {{motsrcnn}}, but below MOTSFusion {{motsfusion}}, which adds depth and 3D reconstruction, and the PointTrack family {{pointtrack,pointtrackpp}}. Its MOTSA ({te["g70"]["MOTA"]:.1f}) is the lowest in the table: the front end misses more cars ({int(te["g70"]["CLR_FN"])} false negatives), although its masks are tighter (MOTSP {te["g70"]["MOTP"]:.1f} versus 87.2 for TrackR-CNN {{mots}}). Association is the strong part: McByte++ with our embeddings makes {int(te["g70"]["IDSW"])} ID switches with the gallery, fewer than every listed method except PointTrack++, and {int(te["no"]["IDSW"])} without it, roughly half the {teacher["IDSW"]} of our own simple tracker. The gallery itself changes sMOTSA by less than 0.1 point, so its effect is invisible at this level; Table I is needed to measure it.'))
     x.append(H2('Threshold Sensitivity (Post Hoc)'))
     srows = [['Arm', 'HOTA (%)', 'IDF1 (%)', 'Blackout recovery (%)', 'Long-gap incorrect reassoc. (%)', 'McNemar *p* (vs. none)']]
     for arm, v in S['arms'].items():
@@ -316,7 +353,7 @@ def build_body():
     x.append(table('Gallery acceptance threshold sensitivity', srows, [40, 31, 31, 52, 56, 42],
                    note='Thresholds 0.80 and 0.90 were added after the primary result was seen and use the same validation videos; they describe a tradeoff, not a tuned operating point.'))
     t9 = S['arms']['gallery_t090']
-    x.append(P(f'Table II and Fig. 3 show that raising τ removes false reconnections faster than true ones: on natural video, incorrect gallery decisions fall from {dec_s["gallery_t070"]["incorrect"]} to {dec_s["gallery_t080"]["incorrect"]} to {dec_s["gallery_t090"]["incorrect"]}, while correct ones fall from {dec_s["gallery_t070"]["correct"]} to {dec_s["gallery_t080"]["correct"]} to {dec_s["gallery_t090"]["correct"]}. At τ = 0.90 the gallery makes no incorrect long-gap reassociations and improves HOTA to {t9["trackeval"]["HOTA"]:.2f} and IDF1 to {t9["trackeval"]["IDF1"]:.2f}, above the no-gallery arm. However, it recovers only {pct(t9["blackout"]["recovery_rate"])}% of controlled disappearances. Every threshold still recovers significantly more blackout targets than no gallery and never loses a recovery that the baseline made. The no-gallery and τ = 0.70 rows reproduce Table I exactly.'))
+    x.append(P(f'Table III and Fig. 3 show that raising τ removes false reconnections faster than true ones: on natural video, incorrect gallery decisions fall from {dec_s["gallery_t070"]["incorrect"]} to {dec_s["gallery_t080"]["incorrect"]} to {dec_s["gallery_t090"]["incorrect"]}, while correct ones fall from {dec_s["gallery_t070"]["correct"]} to {dec_s["gallery_t080"]["correct"]} to {dec_s["gallery_t090"]["correct"]}. At τ = 0.90 the gallery makes no incorrect long-gap reassociations and improves HOTA to {t9["trackeval"]["HOTA"]:.2f} and IDF1 to {t9["trackeval"]["IDF1"]:.2f}, above the no-gallery arm. However, it recovers only {pct(t9["blackout"]["recovery_rate"])}% of controlled disappearances. Every threshold still recovers significantly more blackout targets than no gallery and never loses a recovery that the baseline made. The no-gallery and τ = 0.70 rows reproduce Table I exactly.'))
     x.append(figure(FIG / 'paper_tradeoff.png', 'Recovery–error tradeoff of the acceptance threshold τ. (a) Correct ID recovery rate under controlled 25-frame blackouts. (b) Incorrect reassociation rate for natural gaps of at least 16 frames. Labels give rate and count.'))
     x.append(section_break(2))
     x.append(figure(FIG / 'paper_cases.jpg', 'Representative blackout cases (KITTI MOTS validation). Columns: last frame before the 25-frame blackout, and 5 frames after return without and with the gallery. The yellow outline marks the GT target; colors encode predicted IDs. Rows: success, wrong-ID failure, missed recovery.', width=FULL_W))
@@ -328,9 +365,9 @@ def build_body():
         drows.append([lab, str(d['n']), f'{d["median_self_similarity"]:.2f}', f'{d["below_threshold"]}/{d["n"]}', f'{d["median_area_ratio"]:.2f}×'])
     x.append(table('Appearance drift of blackout targets by gallery outcome', drows, [60, 20, 60, 50, 60],
                    note='Self-similarity: cosine between the mean embedding of the target’s own detections in the 10 frames before and after the blackout. Area ratio: mean GT mask area after / before.'))
-    x.append(P(f'To separate appearance failure from gallery-logic failure, Table III compares each blackout target’s embeddings before and after the gap, using GT-matched detections. Successful recoveries keep their appearance (median self-similarity {D["correct"]["median_self_similarity"]:.2f}) and their scale (area ratio {D["correct"]["median_area_ratio"]:.2f}×). Missed recoveries have a median self-similarity of {D["new_id"]["median_self_similarity"]:.2f}, and {D["new_id"]["below_threshold"]} of {D["new_id"]["n"]} fall below τ. Their median area grew {D["new_id"]["median_area_ratio"]:.1f}× during the 2.5 s gap as they came closer to the camera. Most misses therefore coincide with embedding drift rather than a failure of the gallery mechanism. The other {D["new_id"]["n"] - D["new_id"]["below_threshold"]} misses kept self-similarity above τ. In one of them another track had already taken the stored ID, in three the gallery made a different reconnection during the return window, and in six no reconnection was logged. Possible reasons include McByte++’s 10-frame reconnection window, mutual-nearest-neighbor exclusivity, and feature-update gates, and the fact that the gallery compares sparser track means than this diagnostic; we did not trace each case.'))
+    x.append(P(f'To separate appearance failure from gallery-logic failure, Table IV compares each blackout target’s embeddings before and after the gap, using GT-matched detections. Successful recoveries keep their appearance (median self-similarity {D["correct"]["median_self_similarity"]:.2f}) and their scale (area ratio {D["correct"]["median_area_ratio"]:.2f}×). Missed recoveries have a median self-similarity of {D["new_id"]["median_self_similarity"]:.2f}, and {D["new_id"]["below_threshold"]} of {D["new_id"]["n"]} fall below τ. Their median area grew {D["new_id"]["median_area_ratio"]:.1f}× during the 2.5 s gap as they came closer to the camera. Most misses therefore coincide with embedding drift rather than a failure of the gallery mechanism. The other {D["new_id"]["n"] - D["new_id"]["below_threshold"]} misses kept self-similarity above τ. In one of them another track had already taken the stored ID, in three the gallery made a different reconnection during the return window, and in six no reconnection was logged. Possible reasons include McByte++’s 10-frame reconnection window, mutual-nearest-neighbor exclusivity, and feature-update gates, and the fact that the gallery compares sparser track means than this diagnostic; we did not trace each case.'))
     x.append(H2('Representative Cases'))
-    x.append(P('Fig. 4 shows one success, one wrong-ID failure, and one missed recovery from the blackout scenario. In the success case (top row), a distant car at an intersection keeps a similar scale; without the gallery its ID changes from 17 to 22, and the gallery restores 17. In the wrong-ID case (middle row), a distant car grows 12.8× during the blackout (self-similarity 0.25) and the gallery assigns ID 4, which belonged to a car seen much earlier. In the missed case (bottom row), the car grows 5× (self-similarity 0.49) and receives a new ID in both arms. Further rendered cases are listed in Appendix B.'))
+    x.append(P('Fig. 4 shows one success, one wrong-ID failure, and one missed recovery from the blackout scenario. In the success case (top row), a distant car at an intersection keeps a similar scale; without the gallery its ID changes from 17 to 22, and the gallery restores 17. In the wrong-ID case (middle row), a distant car grows 12.8× during the blackout (self-similarity 0.25) and the gallery assigns ID 4, which belonged to a car seen much earlier. In the missed case (bottom row), the car grows 5× (self-similarity 0.49) and receives a new ID in both arms. Ten further rendered cases are included with the submitted results.'))
 
     # ---------------- VI. Discussion & conclusion
     x.append(H1('Discussion and Conclusion'))
@@ -346,27 +383,6 @@ def build_body():
     x.append(H5('References'))
     refs_at = len(x)
     x.append('@@REFS@@')
-
-    # ---------------- appendices
-    x.append(H5('Appendix A: Midterm Feedback Criteria and Evidence'))
-    arows = [['Criterion (weight)', 'Where addressed'],
-             ['Correct implementation (30%)', 'Sec. III: frozen pretrained segmentation + learned 256-D ReID; McByte++ tracker and gallery; unit-tested metric code'],
-             ['Fair controlled comparison (30%)', 'Sec. III-C, IV-B: one flag differs; identical cached inputs; byte-identical internal tracks verified; GT-only target selection'],
-             ['Reproducible experiments and quantitative evaluation (20%)', 'Sec. IV-C/D, App. B: deterministic replays, one-command regeneration, Wilson CIs, McNemar test, official TrackEval'],
-             ['Meaningful result analysis (20%)', 'Sec. V-A to V-D, VI: decision audit, threshold tradeoff, drift diagnostics, success/failure cases'],
-             ['Required metrics', 'Correct ID recovery rate and incorrect reassociation rate (Table I, Table II, Fig. 3)'],
-             ['Optional items', 'Distillation, relative geometry, and edge deployment were not pursued, as permitted']]
-    x.append(table('Mapping from midterm feedback to report evidence', arows, [80, 172], left_cols=2))
-    x.append(H5('Appendix B: Artifacts and Reproduction'))
-    x.append(para('All code is in the project repository under capstone/reid:', 'BodyText', '<w:jc w:val="start"/>'))
-    x.append(''.join(para(t, 'bulletlist', '<w:jc w:val="start"/>') for t in [
-        '*Ablation:* utils/experiments/gallery_ablation/ (replay.py: gallery on/off replay and decision log; events.py: recovery and reassociation metrics, Wilson and McNemar statistics; command.py: target selection, parallel runs, evaluation; diagnostics.py; cases.py; figures.py; paper_figures.py; tests/).',
-        '*Settings:* configs/gallery_ablation.yaml, configs/gallery_sensitivity.yaml, configs/tracking.yaml.',
-        '*Models:* segmentation/ReID network in utils/teacher/ (model.py, reid_branch.py, training.py; configs/teacher.yaml); McByte++ adapter in utils/tracking/mcbyte.py.',
-        '*Outputs:* tables, per-event CSVs, frozen blackout targets, and 13 rendered cases in docs/gallery_ablation_results/ and docs/figures/gallery_ablation/; the earlier Co-DINO vs. RF-DETR Seg comparison (Sec. I-A) is in docs/gallery_ablation_results/detector_compare/.',
-        '*Reproduce (from capstone/reid):* python benchmark.py gallery; python benchmark.py gallery --config configs/gallery_sensitivity.yaml run, then evaluate; python -m utils.experiments.gallery_ablation.diagnostics; python -m utils.experiments.gallery_ablation.paper_figures; python docs/report/build_report.py --template <IEEE template>.',
-        '*Inputs:* KITTI MOTS in data/kitti_mots; cached network outputs in data/tracking/teacher_cache (produced once by python benchmark.py trackers from the trained checkpoint); McByte++ at revision be1bbc03 in utils/vendor/McBytePlusPlus.',
-    ]))
 
     refs = ''.join(para(REFS[k], 'references') for k in ORDER)
     x[refs_at] = refs

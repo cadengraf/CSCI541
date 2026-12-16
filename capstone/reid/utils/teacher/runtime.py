@@ -80,9 +80,15 @@ def check():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('check', 'train', 'eval', 'tracking-cache', 'tracking-cache-check',
-                                         'tracking-cache-selected'))
-    mode = parser.parse_args().mode
-    if mode.startswith('tracking-cache'):
+                                         'tracking-cache-selected', 'demo-extract'))
+    parser.add_argument('rest', nargs='*', help='demo-extract: video, output folder, max frames, start seconds')
+    options = parser.parse_args()
+    mode = options.mode
+    if mode == 'demo-extract':
+        from utils.demo.extract import extract
+        video, out, max_frames, start = options.rest
+        extract(video, out, max_frames=int(max_frames), start_seconds=float(start))
+    elif mode.startswith('tracking-cache'):
         from utils.tracking.cache import export
         export(check=mode.endswith('-check'), selected=mode.endswith('-selected'))
     elif mode == 'check':

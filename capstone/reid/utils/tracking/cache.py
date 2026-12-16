@@ -9,29 +9,51 @@ import yaml
 from .common import ROOT, read, encode, save
 
 
-@torch.inference_mode()
-def export(check=False, selected=False, development_sequences=None):
+def load_teacher():
+    """The selected (best) teacher checkpoint on CUDA, plus its provenance fields."""
     from utils.teacher.settings import read as teacher_settings
     from utils.teacher.assets import sha256
     from utils.teacher.model import CoDINOJoint
     from utils.teacher.training import validate_checkpoint
-    settings = read()
     config, root = teacher_settings()
     checkpoint = ROOT / config['training']['best_checkpoint']
     saved = torch.load(checkpoint, map_location='cpu')
     validate_checkpoint(saved, config)
-    last = torch.load(ROOT / config['training']['checkpoint'], map_location='cpu')
-    if not last['finished'] or last['run_id'] != saved['run_id']:
-        raise ValueError('Use the selected checkpoint from a completed teacher run')
-    del last
+    last_path = ROOT / config['training']['checkpoint']
+    if last_path.is_file():  # resume state; may be removed once training is finished
+        last = torch.load(last_path, map_location='cpu')
+        if not last['finished'] or last['run_id'] != saved['run_id']:
+            raise ValueError('Use the selected checkpoint from a completed teacher run')
+        del last
     model = CoDINOJoint(config, root, saved['model']['reid.classifier'].shape[0], pretrained=False)
     model.load_state_dict(saved['model'])
     model.cuda().eval()
     del saved
-    cache = ROOT / settings['cache']
-    provenance = {'checkpoint_sha256': sha256(checkpoint), 'model': config['model'],
-                  'source': config['source'], 'min_score': settings['cache_min_score'], 'format': 1,
+    return model, config, {'checkpoint_sha256': sha256(checkpoint), 'model': config['model'], 'source': config['source']}
+
+
+@torch.inference_mode()
+def predict(model, image, min_score):
+    """Run the network on one RGB uint8 HxWx3 array; return an encoded cache record."""
+    tensor = torch.from_numpy(image).permute(2, 0, 1).float().cuda() / 255
+    torch.cuda.synchronize()
+    start = time.perf_counter()
+    prediction = model([tensor])[0]
+    torch.cuda.synchronize()
+    elapsed = (time.perf_counter() - start) * 1000
+    chosen = prediction['scores'] >= min_score
+    record = encode({key: value[chosen] for key, value in prediction.items()}, elapsed)
+    record['size'] = list(tensor.shape[-2:])
+    return record
+
+
+@torch.inference_mode()
+def export(check=False, selected=False, development_sequences=None):
+    settings = read()
+    model, config, provenance = load_teacher()
+    provenance = {**provenance, 'min_score': settings['cache_min_score'], 'format': 1,
                   'hardware': torch.cuda.get_device_name()}
+    cache = ROOT / settings['cache']
     cache.mkdir(parents=True, exist_ok=True)
     manifest = cache / 'source.yaml'
     if manifest.is_file() and yaml.safe_load(manifest.read_text()) != provenance:

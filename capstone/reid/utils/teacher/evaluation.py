@@ -32,17 +32,19 @@ def run(experiment=None, calibration_only=False):
     if experiment is not None:
         settings = experiment
     spec, tracking = settings['training'], settings['tracking']
-    last = torch.load(resolve(root, spec['checkpoint']), map_location='cpu')
-    if not last['finished']:
-        raise ValueError('Complete teacher training before evaluating final held-out identities')
-    run_id = last['run_id']
-    del last
+    run_id = None
+    if resolve(root, spec['checkpoint']).is_file():  # resume state; may be removed after training
+        last = torch.load(resolve(root, spec['checkpoint']), map_location='cpu')
+        if not last['finished']:
+            raise ValueError('Complete teacher training before evaluating final held-out identities')
+        run_id = last['run_id']
+        del last
     path = resolve(root, spec['best_checkpoint'])
     saved = torch.load(path, map_location='cpu')
     kitti, vrai, calibration, final = build(settings, root)
     partition = calibration if calibration_only else final
     validate_checkpoint(saved, settings, kitti, vrai)
-    if saved['run_id'] != run_id:
+    if run_id is not None and saved['run_id'] != run_id:
         raise ValueError('Best and last teacher checkpoints are from different runs')
     if not torch.cuda.is_available():
         raise RuntimeError('Run teacher evaluation on the CUDA GPU host')

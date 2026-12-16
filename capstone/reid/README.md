@@ -20,6 +20,19 @@ frame → Co-DINO (ViT-L) + RefineMask → boxes, masks
       lost-object gallery: deleted tracks' embeddings; new tracks may reclaim an old ID   ← switched on/off
 ```
 
+## Demo
+
+```bash
+python demo.py                                   # KITTI MOTS val sequence 0016, gallery OFF | ON (cached, ~20 s, no GPU)
+python demo.py --kitti 0002 --frames 300         # another validation sequence
+python demo.py --video my_drive.mp4              # any video: runs the network first (CUDA + ../.teacher-env)
+python demo.py --video my_drive.mp4 --mode gallery --threshold 0.9   # single annotated video
+```
+
+Output goes to `data/demo/<name>_<mode>.mp4` (H.264). Both panels replay the same masks and embeddings
+through the same tracker; yellow outlines and banners mark IDs the gallery restored. Videos are sampled to
+10 fps, the frame rate the tracker settings assume.
+
 ## Reproduce
 
 From `capstone/reid`, with `../.venv` active. Each script prints its commands with `--help`.
@@ -48,7 +61,7 @@ repeats the Co-DINO versus RF-DETR Seg front-end comparison cited in the report 
 
 ## Layout
 
-- `prepare.py`, `train.py`, `benchmark.py`: entry points; routing in `utils/cli/commands.py`.
+- `prepare.py`, `train.py`, `benchmark.py`: entry points; routing in `utils/cli/commands.py`. `demo.py`: annotated video.
 - `configs/`: experiment settings (`gallery_ablation.yaml`, `gallery_sensitivity.yaml`, `tracking.yaml`, `teacher.yaml`, ...).
 - `utils/`: implementation ([map](utils/README.md)).
 - `docs/`: report, write-up, results and figures ([index](docs/README.md)).

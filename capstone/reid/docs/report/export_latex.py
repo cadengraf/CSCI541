@@ -19,10 +19,10 @@ OUT = HERE / 'overleaf'
 
 FIG_LABEL = {'paper_pipeline': 'fig:pipeline', 'paper_similarity': 'fig:similarity',
              'paper_tradeoff': 'fig:tradeoff', 'paper_cases': 'fig:cases'}
-TAB_LABEL = {'Controlled comparison': 'tab:comparison', 'Gallery acceptance': 'tab:sensitivity',
+TAB_LABEL = {'Controlled comparison': 'tab:comparison', 'Published results': 'tab:published', 'Gallery acceptance': 'tab:sensitivity',
              'Appearance drift': 'tab:drift', 'Mapping from midterm': 'tab:mapping'}
 FIG_REF = {'1': 'fig:pipeline', '2': 'fig:similarity', '3': 'fig:tradeoff', '4': 'fig:cases'}
-TAB_REF = {'I': 'tab:comparison', 'II': 'tab:sensitivity', 'III': 'tab:drift', 'IV': 'tab:mapping'}
+TAB_REF = {'I': 'tab:comparison', 'II': 'tab:published', 'III': 'tab:sensitivity', 'IV': 'tab:drift'}
 
 UNICODE = {'τ': r'$\tau$', '≥': r'$\geq$', '≤': r'$\leq$', '×': r'$\times$', '–': '--', '—': '---',
            '’': "'", '‘': '`', '“': '``', '”': "''", '…': r'\dots{}', '±': r'$\pm$'}
@@ -147,6 +147,7 @@ def main():
     sections = [s for s in main_part.split('%%SECTION%%') if s.strip()]
     appendices = [s for s in rest.split('%%APPENDIX%%') if s.strip()]
     assert len(sections) == len(SECTION_FILES), len(sections)
+    assert not appendices or not ''.join(appendices).strip()
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -160,7 +161,6 @@ def main():
           + keywords.strip() + '\n\\end{IEEEkeywords}')
     for name, text in zip(SECTION_FILES, sections):
         write(name, text)
-    write('appendix', '\n'.join(appendices))
     bib = ['\\begin{thebibliography}{00}']
     for k in br.ORDER:
         bib.append(f'\\bibitem{{{k}}} ' + tex(br.REFS[k]).replace('https://', '\\url{https://').replace('TrackEval\\}', 'TrackEval}') +
@@ -208,9 +208,6 @@ Grand Forks, ND, USA}}
 {inputs}
 
 \input{{sec/references}}
-
-\appendix
-\input{{sec/appendix}}
 
 \end{{document}}
 """, encoding='utf-8')

@@ -26,12 +26,12 @@ def setup():
     launch('check')
 
 
-def launch(mode):
+def launch(mode, *arguments):
     settings, root = read()
     python = resolve(root, settings['environment']) / 'bin/python'
     if not python.is_file():
         raise FileNotFoundError('Run `python train.py teacher-setup` first')
     environment = os.environ.copy()
     environment['PYTHONUNBUFFERED'] = '1'
-    subprocess.run([str(python), '-m', 'utils.teacher.runtime', mode], cwd=root,
+    subprocess.run([str(python), '-m', 'utils.teacher.runtime', mode, *map(str, arguments)], cwd=root,
                    env=environment, check=True)

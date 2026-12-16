@@ -31,7 +31,7 @@ def _style(ax):
 
 def pipeline():
     fig, ax = plt.subplots(figsize=(3.5, 2.3), dpi=300)
-    ax.set_xlim(0, 10); ax.set_ylim(0, 6.6); ax.axis('off')
+    ax.set_xlim(-0.05, 10.05); ax.set_ylim(-0.12, 6.62); ax.axis('off')
 
     def box(x, y, w, h, text, fill='#f3f6fb', edge='#8aa4c8', bold=False):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.05,rounding_size=0.15', fc=fill, ec=edge, lw=.8))

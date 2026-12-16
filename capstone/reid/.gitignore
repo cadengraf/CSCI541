@@ -15,3 +15,10 @@
 !/configs/*.yaml
 !/requirements*.txt
 !/requirements/*.txt
+
+# Report evidence: tracked copies of the results, figures and the Overleaf export
+# (the repository root ignores *.yaml, *.csv, *.jpg and *.zip by default).
+!/docs/gallery_ablation_results/**
+!/docs/figures/**
+!/docs/report/overleaf.zip
+/docs/report/overleaf/

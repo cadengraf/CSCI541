@@ -1,0 +1,15 @@
+correct:
+  n: 23
+  median_self_similarity: 0.9019314646720886
+  below_threshold: 2
+  median_area_ratio: 1.0483076923076924
+new_id:
+  n: 31
+  median_self_similarity: 0.566517174243927
+  below_threshold: 21
+  median_area_ratio: 3.727648273827088
+wrong_id:
+  n: 6
+  median_self_similarity: 0.6200907230377197
+  below_threshold: 3
+  median_area_ratio: 1.0711056017407024

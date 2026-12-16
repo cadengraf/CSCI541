@@ -1,0 +1,14 @@
+category,seq,gt,last_frame,return_frame,gap,gallery_outcome,figure
+blackout_success,0002,1015,101,128,26,correct,docs/figures/gallery_ablation/blackout_success_1.jpg
+blackout_success,0002,1016,167,194,26,correct,docs/figures/gallery_ablation/blackout_success_2.jpg
+blackout_success,0002,1017,168,196,27,correct,docs/figures/gallery_ablation/blackout_success_3.jpg
+blackout_wrong_id,0002,1006,97,124,26,wrong_id,docs/figures/gallery_ablation/blackout_wrong_id_1.jpg
+blackout_wrong_id,0007,1041,414,441,26,wrong_id,docs/figures/gallery_ablation/blackout_wrong_id_2.jpg
+blackout_wrong_id,0008,1014,333,359,25,wrong_id,docs/figures/gallery_ablation/blackout_wrong_id_3.jpg
+blackout_missed,0002,1001,38,65,26,new_id,docs/figures/gallery_ablation/blackout_missed_1.jpg
+blackout_missed,0002,1014,91,118,26,new_id,docs/figures/gallery_ablation/blackout_missed_2.jpg
+blackout_missed,0006,1005,98,125,26,new_id,docs/figures/gallery_ablation/blackout_missed_3.jpg
+natural_long_success,0016,1003,37,161,123,correct,docs/figures/gallery_ablation/natural_long_success_1.jpg
+natural_long_success,0002,1016,167,193,25,correct,docs/figures/gallery_ablation/natural_long_success_2.jpg
+natural_long_success,0002,1017,171,196,24,correct,docs/figures/gallery_ablation/natural_long_success_3.jpg
+natural_long_missed,0013,1067,108,129,20,new_id,docs/figures/gallery_ablation/natural_long_missed_1.jpg

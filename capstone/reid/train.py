@@ -1,5 +1,5 @@
-"""Train the joint model or specialist; run with --help for current commands."""
-from utils.cli.config import CONFIG, ROOT, demo_checkpoint, path_from_config, read_config
+"""Train the segmentation + ReID model; run with --help for commands."""
+from utils.cli.config import CONFIG, ROOT, path_from_config  # noqa: F401  (re-exported for data-preparation scripts)
 
 
 def main():

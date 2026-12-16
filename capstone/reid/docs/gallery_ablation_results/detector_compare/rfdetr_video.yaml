@@ -1,0 +1,7 @@
+frames: 200
+hardware: NVIDIA GeForce RTX 4090
+mean_ms: 36.76693783258088
+p95_ms: 48.274171008961275
+scope: Fresh decode + detector + mask filtering + specialist + association + annotation
+  + video encoding/finalization; initialization and offline scoring excluded
+signature: a31e434ac5a5b3f7bae248477a45da6a7c9254506bcca2d43ecb4893606e1f8f

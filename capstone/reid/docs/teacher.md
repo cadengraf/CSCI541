@@ -153,12 +153,10 @@ augmentation. Those are published COCO scores, not our KITTI or VRAI scores.
 It provides trained boxes and instance masks in a shared feature architecture
 that we can extend for ReID. It is much larger than the intended student.
 
-After measuring this teacher, the next work is a smaller student with matched
-evaluation, then distillation of detections, masks, and identity embeddings.
-**Distillation, quantization, and `.rpk` export are not implemented here.** No
-Pi/AI Camera compatibility or speed is established for this teacher. Better
-appearance embeddings alone also do not make the current tracker state of the
-art; compare association algorithms separately with fixed model predictions.
+This model is frozen and cached for the final project's lost-object gallery
+ablation ([gallery_ablation.md](gallery_ablation.md)). Distillation into a smaller
+student, quantization and edge deployment were optional in the final scope and were
+not pursued.
 
 Sources:
 
@@ -177,6 +175,8 @@ Sources:
 | `data.py` | KITTI pairs, VRAI sampling and identity separation |
 | `training.py` | Fine-tuning schedule, optimizer, checkpoint selection and resume |
 | `retrieval.py` | Camera-filtered retrieval and pooling ablation |
+| `reid_branch.py` | ReID projection head and identity losses |
+| `preprocessing.py` | Image resizing and normalization |
 | `evaluation.py` | Final retrieval, complete sequence export, metrics HTML |
 | `runtime.py` | Environment entry point and real-data checks |
 

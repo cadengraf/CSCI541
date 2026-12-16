@@ -1,35 +1,58 @@
-# Vehicle ReID
+# Lost-object gallery ablation (CSCI 541 final project)
 
-**CSCI 541 final project report:** [docs/gallery_ablation.md](docs/gallery_ablation.md): controlled lost-object gallery ablation on KITTI MOTS (`python benchmark.py gallery`).
+Does a lost-object gallery help an online tracker recover vehicle identities? This project builds a
+tracking pipeline from a pretrained segmentation model with a learned appearance (ReID) branch, then runs a
+controlled comparison with and without McByte++'s lost-object gallery on KITTI MOTS.
 
-Open [milestones.html](milestones.html) for local results, previous/best comparisons and published reference tables. One HTML is updated only when a comparable best improves; unsuccessful runs print their comparison and retain a small metric record.
+- **Report:** [docs/report/Graf_Brown_CSCI541_Final_Report.pdf](docs/report/Graf_Brown_CSCI541_Final_Report.pdf)
+  (Overleaf source: [docs/report/overleaf.zip](docs/report/overleaf.zip))
+- **Technical write-up:** [docs/gallery_ablation.md](docs/gallery_ablation.md)
+- **Result tables and per-event CSVs:** [docs/gallery_ablation_results/](docs/gallery_ablation_results/)
 
-## Run
+## Pipeline
 
-From `capstone/reid`, with `.venv` active:
-
-```bash
-tmux new -s reid-bench
-python -u benchmark.py suite
+```text
+frame → Co-DINO (ViT-L) + RefineMask → boxes, masks
+                     └─ mask-pooled ROI features → 256-D ReID embedding
+                                       ↓
+      McByte++ tracker (Kalman, ByteTrack matching, camera-motion compensation)
+                                       ↓
+      lost-object gallery: deleted tracks' embeddings; new tracks may reclaim an old ID   ← switched on/off
 ```
 
-Use `configs/benchmark_suite.yaml` for the run name, selected joint checkpoint and enabled evaluations. Give a changed model a new run name; repeat the same command to resume. [Run guide](docs/benchmark_suite.md).
+## Reproduce
 
-The user launches all long runs. Calling a root script without a command prints help only.
+From `capstone/reid`, with `../.venv` active. Each script prints its commands with `--help`.
 
-Completed metric test: AdaSP reached 33.62% held-out joint mAP versus 27.66% for the matched triplet control. [Recipe and commands](docs/joint_metric.md).
+```bash
+python prepare.py kitti                 # unpack KITTI MOTS (archives named in config.yaml)
+python prepare.py vrai                  # VRAI identity manifests for ReID training
+python train.py teacher-setup           # isolated Python 3.10 env for Co-DINO (../.teacher-env)
+python train.py teacher                 # fine-tune segmentation + ReID model (configs/teacher.yaml)
+python benchmark.py teacher             # KITTI MOTS / VRAI evaluation of the trained model
+python benchmark.py trackers-setup      # pinned McByte++ and tracker sources into utils/vendor/
+python benchmark.py trackers            # cache masks + embeddings once, benchmark trackers
 
-Completed detector baseline: RF-DETR was faster but less reliable than Co-DINO. [Comparison protocol](docs/detector_compare.md).
+python benchmark.py gallery                                              # primary ablation (~2 min)
+python benchmark.py gallery --config configs/gallery_sensitivity.yaml run
+python benchmark.py gallery --config configs/gallery_sensitivity.yaml evaluate
+python -m utils.experiments.gallery_ablation.diagnostics
+python -m utils.experiments.gallery_ablation.paper_figures
+python docs/report/build_report.py --template <IEEE Word template>      # Word + PDF report
+python docs/report/export_latex.py                                       # Overleaf project
+```
 
-Next adaptation: `python train.py rfdetr`, then `python benchmark.py rfdetr`. [Data split, checkpoints and recipe](docs/rfdetr_finetune.md).
+The ablation replays cached network outputs, so it needs only `data/tracking/teacher_cache/`, KITTI MOTS
+and `utils/vendor/McBytePlusPlus`; training and caching need a CUDA GPU. `python benchmark.py detectors`
+repeats the Co-DINO versus RF-DETR Seg front-end comparison cited in the report ([guide](docs/detector_compare.md)).
 
 ## Layout
 
-- `train.py`, `benchmark.py`, `demo.py`, `prepare.py`: the four entry points.
-- `configs/`: YAML experiment settings and published reference values.
-- `utils/`: implementation modules; [map](utils/README.md).
-- `docs/`: [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [guides](docs/README.md) and archived experiments.
-- `requirements.txt`: modern-environment installation entry point; specialized lists live in `requirements/`. The isolated joint-model environment retains its own dependencies under `utils/teacher/`.
-- `data/`, `checkpoints/`, `metrics/`: local data, trained states and generated evidence; ignored for new Git additions. Completed suite scratch caches are removed by default. Previously saved training checkpoints and datasets are preserved.
+- `prepare.py`, `train.py`, `benchmark.py`: entry points; routing in `utils/cli/commands.py`.
+- `configs/`: experiment settings (`gallery_ablation.yaml`, `gallery_sensitivity.yaml`, `tracking.yaml`, `teacher.yaml`, ...).
+- `utils/`: implementation ([map](utils/README.md)).
+- `docs/`: report, write-up, results and figures ([index](docs/README.md)).
+- `data/`, `checkpoints/`, `metrics/`, `utils/vendor/`: local datasets, weights, generated outputs and pinned
+  third-party code; not in Git.
 
-The joint model shares ViT-L / Co-DINO / RefineMask features with a dedicated 256D ReID branch. Independent TransReID remains an accuracy reference and optional training teacher. Retrieval, recovery, cross-camera tracking and inference cost are evaluated separately.
+Tests: `python -m unittest utils.experiments.gallery_ablation.tests.test_events utils.cli.tests.test_commands`.

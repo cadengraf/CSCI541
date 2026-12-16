@@ -1,4 +1,4 @@
-"""Evaluate vehicle identities or rebuild reports."""
+"""Run the final-project experiments and evaluations; run with --help for commands."""
 
 
 def main():

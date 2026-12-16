@@ -1,0 +1,183 @@
+controlled_internal_tracks_identical: true
+arms:
+  no_gallery:
+    trackeval:
+      HOTA: 80.02382470665495
+      DetA: 77.59811727028328
+      AssA: 82.83837098331459
+      IDF1: 89.03423880397784
+      sMOTSA: 77.44372927162767
+      MOTSA: 85.83883422593101
+      MOTSP: 90.28056269962488
+      IDSW: 24
+      TP: 6935
+      FP: 19
+      FN: 1094
+    natural_returns:
+      all:
+        events: 41
+        correct: 27
+        new_id: 10
+        wrong_id: 4
+        recovery_rate: 0.6585365853658537
+        recovery_ci_low: 0.5054955435372689
+        recovery_ci_high: 0.7844138263335655
+        wrong_id_rate: 0.0975609756097561
+      long:
+        events: 5
+        correct: 1
+        new_id: 4
+        wrong_id: 0
+        recovery_rate: 0.2
+        recovery_ci_low: 0.03622316096978745
+        recovery_ci_high: 0.6244717358814613
+        wrong_id_rate: 0.0
+      short:
+        events: 36
+        correct: 26
+        new_id: 6
+        wrong_id: 4
+        recovery_rate: 0.7222222222222222
+        recovery_ci_low: 0.5600719978365485
+        recovery_ci_high: 0.841518299741862
+        wrong_id_rate: 0.1111111111111111
+    natural_reassociation:
+      all:
+        claims: 32
+        scored: 27
+        correct: 24
+        incorrect: 3
+        unscored: 5
+        incorrect_rate: 0.1111111111111111
+        incorrect_ci_low: 0.03851964789498724
+        incorrect_ci_high: 0.2805818254397295
+      long:
+        claims: 0
+        scored: 0
+        correct: 0
+        incorrect: 0
+        unscored: 0
+        incorrect_rate: .nan
+        incorrect_ci_low: .nan
+        incorrect_ci_high: .nan
+      short:
+        claims: 32
+        scored: 27
+        correct: 24
+        incorrect: 3
+        unscored: 5
+        incorrect_rate: 0.1111111111111111
+        incorrect_ci_low: 0.03851964789498724
+        incorrect_ci_high: 0.2805818254397295
+    blackout:
+      targets: 72
+      events: 60
+      correct: 0
+      new_id: 55
+      wrong_id: 5
+      recovery_rate: 0.0
+      recovery_ci_low: 0.0
+      recovery_ci_high: 0.06017393047793289
+      wrong_id_rate: 0.08333333333333333
+      unenrolled: 11
+      not_reacquired: 1
+      prior_id_stolen: 5
+    gallery_reconnections:
+      total: 0
+      correct: 0
+      incorrect: 0
+      unscored: 0
+  gallery:
+    trackeval:
+      HOTA: 79.55152900023734
+      DetA: 77.59811727028328
+      AssA: 81.84832947157932
+      IDF1: 88.7939664953614
+      sMOTSA: 77.5060035274503
+      MOTSA: 85.90110848175364
+      MOTSP: 90.28056269962488
+      IDSW: 19
+      TP: 6935
+      FP: 19
+      FN: 1094
+    natural_returns:
+      all:
+        events: 41
+        correct: 32
+        new_id: 3
+        wrong_id: 6
+        recovery_rate: 0.7804878048780488
+        recovery_ci_low: 0.6329469790176472
+        recovery_ci_high: 0.8799695984461366
+        wrong_id_rate: 0.14634146341463414
+      long:
+        events: 5
+        correct: 4
+        new_id: 1
+        wrong_id: 0
+        recovery_rate: 0.8
+        recovery_ci_low: 0.3755282641185388
+        recovery_ci_high: 0.9637768390302125
+        wrong_id_rate: 0.0
+      short:
+        events: 36
+        correct: 28
+        new_id: 2
+        wrong_id: 6
+        recovery_rate: 0.7777777777777778
+        recovery_ci_low: 0.6191498017214091
+        recovery_ci_high: 0.882838070251604
+        wrong_id_rate: 0.16666666666666666
+    natural_reassociation:
+      all:
+        claims: 55
+        scored: 47
+        correct: 31
+        incorrect: 16
+        unscored: 8
+        incorrect_rate: 0.3404255319148936
+        incorrect_ci_low: 0.22167260713762188
+        incorrect_ci_high: 0.4832934049469702
+      long:
+        claims: 16
+        scored: 15
+        correct: 5
+        incorrect: 10
+        unscored: 1
+        incorrect_rate: 0.6666666666666666
+        incorrect_ci_low: 0.41713125151212976
+        incorrect_ci_high: 0.8482389930530876
+      short:
+        claims: 39
+        scored: 32
+        correct: 26
+        incorrect: 6
+        unscored: 7
+        incorrect_rate: 0.1875
+        incorrect_ci_low: 0.08889423936162782
+        incorrect_ci_high: 0.3530949575492244
+    blackout:
+      targets: 72
+      events: 60
+      correct: 23
+      new_id: 31
+      wrong_id: 6
+      recovery_rate: 0.38333333333333336
+      recovery_ci_low: 0.2708808958488824
+      recovery_ci_high: 0.5098263545959686
+      wrong_id_rate: 0.1
+      unenrolled: 11
+      not_reacquired: 1
+      prior_id_stolen: 7
+    gallery_reconnections:
+      total: 23
+      correct: 6
+      incorrect: 14
+      unscored: 3
+blackout_paired:
+  gallery:
+    baseline: no_gallery
+    pairs: 72
+    recovered_only_with: 23
+    recovered_only_without: 0
+    mcnemar_p: 2.384185791015625e-07

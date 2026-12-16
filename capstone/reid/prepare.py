@@ -1,4 +1,4 @@
-"""Prepare vehicle datasets."""
+"""Prepare the KITTI MOTS and VRAI datasets; run with --help for commands."""
 
 
 def main():

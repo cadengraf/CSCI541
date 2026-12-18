@@ -22,3 +22,4 @@
 !/docs/figures/**
 !/docs/report/overleaf.zip
 /docs/report/overleaf/
+!/samples/*.mp4

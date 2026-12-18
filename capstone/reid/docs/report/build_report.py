@@ -263,7 +263,7 @@ def build_body():
     x.append(P('This work answers that question with a controlled ablation. Our contributions are:'))
     x.append(bullets([
         'A working pipeline that couples a pretrained instance-segmentation network with a learned appearance branch {codetr,refinemask} to an online tracker with a lost-object gallery {mcbyte}.',
-        'A controlled comparison with and without the gallery on the same labeled video (KITTI MOTS {kitti,mots}), with verified identical inputs and internal tracks, plus a GT-selected *blackout* protocol that produces enough long-gap return events for a paired test.',
+        'A controlled comparison with and without the gallery on the same labeled video dataset (the nine KITTI MOTS {kitti,mots} validation sequences), with verified identical inputs and internal tracks, plus a GT-selected *blackout* protocol that produces enough long-gap return events for a paired test.',
         'Two identity metrics, the **correct ID recovery rate** and the **incorrect reassociation rate**, reported with 95% confidence intervals, a threshold-sensitivity analysis, failure diagnostics, representative success and failure cases, and a comparison with published KITTI MOTS results.',
     ]))
     x.append(H2('Scope and Response to Midterm Feedback'))

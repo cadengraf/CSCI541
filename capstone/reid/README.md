@@ -20,22 +20,42 @@ frame → Co-DINO (ViT-L) + RefineMask → boxes, masks
       lost-object gallery: deleted tracks' embeddings; new tracks may reclaim an old ID   ← switched on/off
 ```
 
-## Demo
+## 1. Setup
+
+Needs Linux, Python 3.10+ (3.12 used), git and ffmpeg; an NVIDIA GPU is recommended (the demo also runs on
+CPU, slowly). From this `reid/` folder:
 
 ```bash
-python demo.py                                   # KITTI MOTS val sequence 0016, gallery OFF | ON (cached, ~20 s, no GPU)
-python demo.py --kitti 0002 --frames 300         # another validation sequence
-python demo.py --video my_drive.mp4              # any video: runs the network first (CUDA + ../.teacher-env)
-python demo.py --video my_drive.mp4 --mode gallery --threshold 0.9   # single annotated video
+bash setup.sh              # ../.venv, pinned McByte++ tracker, placeholder model weights (~10 min, several GB)
+bash setup.sh --full       # also ../.teacher-env (Python 3.10 + Co-DETR, needs conda) for training/benchmarks
+source ../.venv/bin/activate
 ```
 
-Output goes to `data/demo/<name>_<mode>.mp4` (H.264). Both panels replay the same masks and embeddings
-through the same tracker; yellow outlines and banners mark IDs the gallery restored. Videos are sampled to
-10 fps, the frame rate the tracker settings assume.
+## 2. Demo
 
-## Reproduce
+```bash
+python demo.py                                    # samples/kitti_0011.mp4, gallery OFF | ON side by side
+python demo.py --video my_drive.mp4               # any video
+python demo.py --video my_drive.mp4 --mode gallery   # one annotated video, gallery on
+```
 
-From `capstone/reid`, with `../.venv` active. Each script prints its commands with `--help`.
+Output goes to `data/demo/<name>_<mode>.mp4`. Both panels replay the same masks and embeddings through the
+same tracker; yellow outlines and banners mark IDs the gallery restored. Videos are sampled to 10 fps.
+
+**Which network runs.** The fine-tuned model (`checkpoints/teacher/co_dino_joint.best.pt`, 1.5 GB) is too
+large for the submission. Without it, the demo uses a **placeholder**: torchvision's COCO-pretrained Mask
+R-CNN for masks, and its untrained mask-pooled features as embeddings. The pipeline runs end to end, but the
+embeddings were never trained to tell cars apart, so gallery decisions are much less reliable, and the
+video says "PLACEHOLDER" in its footer. To use the real model, place the checkpoint at that path (with
+`bash setup.sh --full`) or train it (below); `demo.py` then picks it automatically (`--model` overrides).
+
+## 3. Training and benchmarks (optional)
+
+Needs `bash setup.sh --full`, a CUDA GPU (an RTX 4090 with 24 GB was used), and the datasets, which are not
+included: KITTI MOTS (`data_tracking_image_2.zip` and `instances_txt.zip` in `data/kitti_mots/archives/`)
+and VRAI (extracted to `data/aerial/vrai/`). Fine-tuning runs 12 epochs (about 48,600 steps), an estimated
+8 to 12 hours on that GPU. Each script prints its commands with `--help`. Quick checks that train nothing:
+`python train.py teacher-check` and `python benchmark.py trackers-check`.
 
 ```bash
 python prepare.py kitti                 # unpack KITTI MOTS (archives named in config.yaml)

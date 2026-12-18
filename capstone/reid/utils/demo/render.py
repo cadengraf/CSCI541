@@ -20,8 +20,11 @@ def replay_arms(frames, records, arms):
     """arms: {title: tracker overrides}. Returns {title: (rows, gallery events)} from identical inputs."""
     _, tracking, teacher = settings()
     results = {}
-    for title, overrides in arms.items():
-        rows, events, _ = run(tracking, overrides, frames, records, teacher['tracking']['min_mask_pixels'])
+    for number, (title, overrides) in enumerate(arms.items(), 1):
+        label = f'Tracking {number}/{len(arms)} ({title})'
+        report = lambda done, total: print(f'  {label}: frame {done}/{total}', flush=True)
+        rows, events, _ = run(tracking, overrides, frames, records, teacher['tracking']['min_mask_pixels'],
+                              progress=report)
         results[title] = (rows, events)
     return results
 
@@ -106,6 +109,8 @@ def render(frames, results, out, fps=10.0, footer=None, max_width=1920):
         if writer is None:
             writer = cv2.VideoWriter(str(temporary), cv2.VideoWriter_fourcc(*'mp4v'), fps, (canvas.shape[1], canvas.shape[0]))
         writer.write(canvas)
+        if (frame + 1) % 100 == 0 or frame + 1 == len(frames):
+            print(f'  Drawing video: frame {frame + 1}/{len(frames)}', flush=True)
     writer.release()
     if shutil.which('ffmpeg'):  # re-encode to H.264 so the video plays in browsers and slide decks
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(temporary), '-c:v', 'libx264', '-pix_fmt', 'yuv420p',

@@ -45,10 +45,12 @@ def target_drop(record, target_rle, spec):
     return {int(i) for i in np.flatnonzero((iou >= spec['drop_iou']) | (inside >= spec['drop_inside']))}
 
 
-def run(tracking_settings, arm_overrides, frames, records, min_mask_pixels, hidden=None, stop=None, drop_spec=None):
+def run(tracking_settings, arm_overrides, frames, records, min_mask_pixels, hidden=None, stop=None, drop_spec=None,
+        progress=None):
     """Return per-frame [(internal_id, export_id, rle)], gallery log, and dropped counts.
 
     hidden: {frame: target_rle} detections to withhold (controlled blackout only).
+    progress: optional callback(done, total), called every 25 frames and at the end.
     """
     settings = deepcopy(tracking_settings)
     settings['mcbyte'].update(arm_overrides)
@@ -84,6 +86,8 @@ def run(tracking_settings, arm_overrides, frames, records, min_mask_pixels, hidd
             occupied |= mask
             frame_rows.append((identities[position], mask_utils.encode(mask.numpy().astype('uint8', order='F'))))
         rows.append(frame_rows)
+        if progress and ((frame + 1) % 25 == 0 or frame + 1 == count):
+            progress(frame + 1, count)
     exported = []
     for frame_rows in rows:
         out, seen = [], set()
